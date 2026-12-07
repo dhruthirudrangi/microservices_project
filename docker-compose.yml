@@ -1,0 +1,73 @@
+services:
+  auth-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: sh -c "uvicorn auth_service.app.main:app --host 0.0.0.0 --port 8001"
+    env_file: ./backend/.env
+    environment:
+      APP_MODULE: auth_service.app.main
+      PORT: 8001
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  ride-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: sh -c "uvicorn ride_service.app.main:app --host 0.0.0.0 --port 8002"
+    env_file: ./backend/.env
+    environment:
+      APP_MODULE: ride_service.app.main
+      PORT: 8002
+    ports:
+      - "8002:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  driver-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: sh -c "uvicorn driver_service.app.main:app --host 0.0.0.0 --port 8003"
+    env_file: ./backend/.env
+    environment:
+      APP_MODULE: driver_service.app.main
+      PORT: 8003
+    ports:
+      - "8003:8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: sh -c "uvicorn api_gateway.main:app --host 0.0.0.0 --port 8000"
+    env_file: ./backend/.env
+    environment:
+      APP_MODULE: api_gateway.main
+      PORT: 8000
+      AUTH_SERVICE_URL: http://auth-service:8001
+      RIDE_SERVICE_URL: http://ride-service:8002
+      DRIVER_SERVICE_URL: http://driver-service:8003
+    ports:
+      - "8000:8000"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      ride-service:
+        condition: service_healthy
+      driver-service:
+        condition: service_healthy
